@@ -1,3 +1,5 @@
-# Пример обновления
+# Example update
 
-Если добавляется четвёртая форма кисти, изменятся генератор текстур, список вариантов в интерфейсе и тест переключения обеих сторон. Обновите [контракт вариантов](../spec/domain/index.md) и [сценарий экспорта](../spec/testing/scenarios/index.md), чтобы сохранённый ключ воспроизводил новую форму.
+Adding a fourth hand shape changes the texture generator, the variant list in Mesh Studio and the variant step of the
+acceptance scenario. Update the [variant contract](../spec/domain/index.md) and the
+[scenarios](../spec/testing/scenarios/index.md) so a saved key reproduces the new shape.

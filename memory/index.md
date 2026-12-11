@@ -1,3 +1,5 @@
-# Банк памяти Mesh Studio
+# Mesh Studio memory bank
 
-[Карта репозитория](structure.md) показывает точки входа и место генератора. [Спецификации](spec/index.md) описывают поведение приложения. [Решения](adr/index.md) объясняют архитектуру. [Планы](plans/index.md) связывают будущую работу с приёмкой. [Ведение банка](mbb/index.md) описывает обновление документов.
+The [repository map](structure.md) shows entry points and where the generator lives. [Specifications](spec/index.md)
+describe what the app does. [Decisions](adr/index.md) explain the architecture. [Plans](plans/index.md) tie future work
+to acceptance. [Keeping the bank](mbb/index.md) describes how documents are updated.

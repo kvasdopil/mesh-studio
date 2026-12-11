@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["src/app/**/*.{ts,tsx}", "src/lib/utils.ts", "scripts/*.ts", "mesh-tools/*.ts"],
+  "project": ["src/**/*.{ts,tsx,css}", "scripts/**/*.ts", "mesh-tools/**/*.ts"],
+  "ignoreExportsUsedInFile": true
+}

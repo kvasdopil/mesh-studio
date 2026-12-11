@@ -1,0 +1,36 @@
+{
+ "source": "apose:hands",
+ "box": [
+  128,
+  620,
+  1023,
+  1123
+ ],
+ "ratio": "16:9",
+ "prompt": "These are a cartoon character's two hands, cut off at the wrists, for 2D puppet rigging. Draw 3 separate full-canvas registered layers. In every layer redraw BOTH hands in a new gesture in exactly the same art style, skin colours, shading and dark outline, each hand attached at the EXACT same wrist position, width and angle as in this image (the wrist cut stays where it is, so the hand fits its forearm), at the same scale. The layers:\n(0) the plain white page with no hands;\n(1) palms: open hands with the palm facing the viewer, fingers slightly spread, as in a friendly wave, isolated at its exact original position and size on a transparent background;\n(2) fists: closed fists with the knuckles facing the viewer and the thumb wrapped over the fingers, isolated at its exact original position and size on a transparent background;\n",
+ "usage": {
+  "total_tokens": 23362,
+  "total_input_tokens": 1306,
+  "input_tokens_by_modality": [
+   {
+    "modality": "text",
+    "tokens": 186
+   },
+   {
+    "modality": "image",
+    "tokens": 1120
+   }
+  ],
+  "total_cached_tokens": 0,
+  "total_output_tokens": 7342,
+  "output_tokens_by_modality": [
+   {
+    "modality": "image",
+    "tokens": 5040
+   }
+  ],
+  "total_tool_use_tokens": 0,
+  "total_thought_tokens": 14714,
+  "initial_input_tokens": 1306
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "source": "head:features",
+ "box": [
+  471,
+  265,
+  679,
+  473
+ ],
+ "ratio": "1:1",
+ "prompt": "Decompose this image into 6 separate full-canvas registered layers, keeping every element at its EXACT original pixel coordinates and scale (do not re-center, enlarge, rotate or crop any layer). It is a flat cartoon character prepared for 2D puppet rigging, so every part must be whole: where another part covers it, redraw the hidden area by continuing its own shapes, colours, shading and dark outline, as if the part were drawn alone. Keep the original art style, line weight and colours exactly where the part is visible. The layers, back to front:\n(0) the plain white page with every part removed;\n(1) brows: both eyebrows, isolated at its exact original position and size on a transparent background;\n(2) lashes: the dark upper eyelid lines with their eyelashes and the thin lower lid lines of both eyes, isolated at its exact original position and size on a transparent background;\n(3) whites: the whites of both eyes, each a complete almond shape continuing under the lid lines, isolated at its exact original position and size on a transparent background;\n(4) irises: both dark brown irises with pupils and white highlights, each a complete circle continuing under the lids, isolated at its exact original position and size on a transparent background;\n(5) mouth: the open mouth with its lips, teeth and tongue, isolated at its exact original position and size on a transparent background;\n",
+ "usage": {
+  "total_tokens": 16033,
+  "total_input_tokens": 1416,
+  "input_tokens_by_modality": [
+   {
+    "modality": "image",
+    "tokens": 1120
+   },
+   {
+    "modality": "text",
+    "tokens": 296
+   }
+  ],
+  "total_cached_tokens": 0,
+  "total_output_tokens": 10080,
+  "output_tokens_by_modality": [
+   {
+    "modality": "image",
+    "tokens": 10080
+   }
+  ],
+  "total_tool_use_tokens": 0,
+  "total_thought_tokens": 4537,
+  "initial_input_tokens": 1416
+ }
+}

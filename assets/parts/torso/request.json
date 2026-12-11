@@ -1,0 +1,36 @@
+{
+ "source": "figure:torso+arms",
+ "box": [
+  294,
+  383,
+  856,
+  1226
+ ],
+ "ratio": "2:3",
+ "prompt": "Decompose this image into 6 separate full-canvas registered layers, keeping every element at its EXACT original pixel coordinates and scale (do not re-center, enlarge, rotate or crop any layer). It is a flat cartoon character prepared for 2D puppet rigging, so every part must be whole: where another part covers it, redraw the hidden area by continuing its own shapes, colours, shading and dark outline, as if the part were drawn alone. Keep the original art style, line weight and colours exactly where the part is visible. The layers, back to front:\n(0) the plain white page with every part removed;\n(1) body: the neck and the blue shirt WITHOUT its sleeves: the shirt complete under the apron, under the arms and at both shoulders, each shoulder ending in a smooth rounded outline as if the sleeves were separate pieces, isolated at its exact original position and size on a transparent background;\n(2) apron: the striped apron bib, straps and skirt with its pocket, spoon and whisk, complete under the belt, isolated at its exact original position and size on a transparent background;\n(3) belt: the apron belt across the waist with its tied bow and hanging ties, isolated at its exact original position and size on a transparent background;\n(4) arms: both arms, each with its own short rolled blue shirt sleeve and the bare arm down to the wrist, without the hand: the sleeve complete and rounded at the top of the shoulder and the skin complete inside the sleeve, so the arm can be raised sideways like a puppet limb, isolated at its exact original position and size on a transparent background;\n(5) hands: both hands, each complete from the wrist with all its fingers, isolated at its exact original position and size on a transparent background;\n",
+ "usage": {
+  "total_tokens": 21713,
+  "total_input_tokens": 1491,
+  "input_tokens_by_modality": [
+   {
+    "modality": "image",
+    "tokens": 1120
+   },
+   {
+    "modality": "text",
+    "tokens": 371
+   }
+  ],
+  "total_cached_tokens": 0,
+  "total_output_tokens": 10080,
+  "output_tokens_by_modality": [
+   {
+    "modality": "image",
+    "tokens": 10080
+   }
+  ],
+  "total_tool_use_tokens": 0,
+  "total_thought_tokens": 10142,
+  "initial_input_tokens": 1491
+ }
+}

@@ -1,3 +1,18 @@
-# Архитектурные решения
+# Architecture decisions
 
-[0001. Статический Canvas 2D рендерер](0001-canvas-renderer.md) · [0002. Поставка запечённых ресурсов](0002-baked-assets.md).
+- [0001. Lint rules against shortcuts](0001-lint-rules-against-shortcuts.md)
+- [0002. TypeScript 7](0002-typescript-7.md)
+- [0003. A review subagent checks the memory bank](0003-a-review-subagent-checks-the-memory-bank.md)
+- [0004. Canvas 2D renderer](0004-canvas-renderer.md)
+- [0005. Baked assets next to the code](0005-baked-assets.md)
+- [0006. A Next.js app](0006-nextjs-app.md)
+- [0007. Turning on a depth map](0007-depth-map.md)
+- [0008. One studio, posed by dragging](0008-one-studio-drag-posing.md)
+- [0009. Knee caps and outlined hidden fills](0009-knee-caps-and-hidden-fills.md)
+- [0010. Layers painted from a vector trace](0010-vector-head-and-hair.md)
+- [0011. Parts split whole, then vectorized on one sheet](0011-parts-split-and-vectorized.md)
+- [0012. Arms bound in an A-pose](0012-a-pose-bind.md)
+- [0013. Hexagonal meshes](0013-hexagonal-meshes.md)
+- [0014. Collarbones driven by the upper arms](0014-driven-collarbones.md)
+- [0015. Legs lift by swinging out at the hip; soft joint ranges](0015-leg-stretch-and-joint-ranges.md)
+- [0016. Precomputed reach and lift poses](0016-precomputed-poses.md)

@@ -1,3 +1,4 @@
-# Принципы
+# Principles
 
-Один проверяемый контракт описывается в одном месте. Из других разделов на него ведут ссылки. Геометрические коэффициенты остаются в генераторе, а доменная спецификация объясняет единицы, стороны и ожидаемое поведение.
+Each checkable contract is described in one place; other sections link to it. Geometric coefficients stay in the
+generator, while the domain spec explains units, sides and expected behaviour.

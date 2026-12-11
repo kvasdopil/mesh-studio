@@ -1,3 +1,4 @@
-# Ведение банка
+# Keeping the bank
 
-[Принципы](principles.md) · [Структура](structure.md) · [Формат](format.md) · [Обновление](workflows.md) · [Пример](examples.md).
+[Principles](principles.md) · [Structure](structure.md) · [Format](format.md) · [Updating](workflows.md) ·
+[Example](examples.md).

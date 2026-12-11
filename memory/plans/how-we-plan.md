@@ -1,3 +1,5 @@
-# Планирование изменений
+# Planning a change
 
-Для отдельного изменения укажите, что человек сможет сделать на странице, какие части рига или экспорта оно затрагивает и какой сценарий воспроизводит результат. Для новой деформации сохраните нейтральную позу и проверьте сильный сгиб. Зависимости между генерацией текстур, данными, UI и экспортом укажите в порядке исполнения.
+For a single change, say what a person will be able to do on the page, which parts of the rig or the export it touches,
+and which scenario reproduces the result. For a new deformation, keep the neutral pose and check a strong bend. List the
+dependencies between texture generation, data, UI and export in the order they run.

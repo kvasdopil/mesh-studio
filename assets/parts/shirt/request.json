@@ -1,0 +1,36 @@
+{
+ "source": "figure:torso",
+ "box": [
+  336,
+  379,
+  814,
+  1229
+ ],
+ "ratio": "9:16",
+ "prompt": "Decompose this image into 3 separate full-canvas registered layers, keeping every element at its EXACT original pixel coordinates and scale (do not re-center, enlarge, rotate or crop any layer). It is a flat cartoon character prepared for 2D puppet rigging, so every part must be whole: where another part covers it, redraw the hidden area by continuing its own shapes, colours, shading and dark outline, as if the part were drawn alone. Keep the original art style, line weight and colours exactly where the part is visible. The layers, back to front:\n(0) the plain white page with every part removed;\n(1) body: the neck and the blue shirt with both sleeves cut away at the armhole seams: the blue shirt fabric covers the top of each shoulder down to the armhole seam, with a dark outline along each armhole and no bare skin at the shoulders; the shirt complete under the apron, isolated at its exact original position and size on a transparent background;\n(2) sleeves: both short rolled blue shirt sleeves on their own, isolated at its exact original position and size on a transparent background;\n",
+ "usage": {
+  "total_tokens": 19644,
+  "total_input_tokens": 1356,
+  "input_tokens_by_modality": [
+   {
+    "modality": "image",
+    "tokens": 1120
+   },
+   {
+    "modality": "text",
+    "tokens": 236
+   }
+  ],
+  "total_cached_tokens": 0,
+  "total_output_tokens": 7293,
+  "output_tokens_by_modality": [
+   {
+    "modality": "image",
+    "tokens": 5040
+   }
+  ],
+  "total_tool_use_tokens": 0,
+  "total_thought_tokens": 10995,
+  "initial_input_tokens": 1356
+ }
+}

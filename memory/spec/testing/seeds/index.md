@@ -1,3 +1,5 @@
-# Исходные данные проверок
+# Seed data
 
-Главный эталон — [исходная иллюстрация](../../../../assets/character.png). Для геометрии используется поставляемый [rig.json](../../../../dist/mesh/rig.json); после изменения генератора его следует пересобрать. Браузерные тесты задают собственные позы, а для проверки разговора управляют временем воспроизведения. Скриншоты и измерения создаются локально в mesh-review/.
+The main reference is the [source illustration](../../../../assets/character.png). Geometry comes from the shipped
+[rig.json](../../../../public/mesh/rig.json); rebuild it after changing the generator. `yarn check:rig` writes its
+measurements to `mesh-review/`, which git ignores.

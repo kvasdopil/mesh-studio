@@ -1,3 +1,4 @@
-# Крупные работы
+# Large pieces of work
 
-Сейчас здесь нет утверждённых будущих работ. Когда появится задача на несколько изменений, добавьте ссылку на её план, связанные [спецификации](../../spec/index.md) и [сценарии приёмки](../../spec/testing/scenarios/index.md).
+No approved future work yet. When a task needs several changes, link its plan, the related
+[specifications](../../spec/index.md) and the [acceptance scenarios](../../spec/testing/scenarios/index.md).

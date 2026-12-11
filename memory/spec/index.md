@@ -1,3 +1,3 @@
-# Спецификации
+# Specifications
 
-[Проект и точки входа](project/index.md) · [Риг и сессия](domain/index.md) · [Проверки](testing/index.md).
+[Pages and entry points](project/index.md) · [Rig and session](domain/index.md) · [Checks](testing/index.md).

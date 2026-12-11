@@ -1,0 +1,45 @@
+{
+  "name": "mesh-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "yarn@1.22.22",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint . --report-unused-disable-directives",
+    "lint:format": "oxfmt . --check",
+    "lint:knip": "knip",
+    "lint:jscpd": "jscpd --config jscpd.config.json",
+    "lint:source": "node scripts/check-source.ts",
+    "lint:full": "yarn lint && yarn lint:format && yarn lint:knip && yarn lint:jscpd && yarn lint:source",
+    "format": "oxfmt . --write",
+    "check:rig": "node mesh-tools/articulation.ts",
+    "poses": "node mesh-tools/poses.ts"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "clsx": "2.1.1",
+    "jscpd": "4.0.5",
+    "knip": "6.49.0",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "tailwind-merge": "3.7.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2"
+  }
+}

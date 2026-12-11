@@ -1,3 +1,4 @@
-# Проверки
+# Checks
 
-[Сценарии](scenarios/index.md) связывают действия в браузере с ожидаемым эффектом. [Исходные данные](seeds/index.md) объясняют воспроизводимость. Команды — в [README](../../../README.md).
+[Scenarios](scenarios/index.md) tie browser actions to the expected effect. [Seed data](seeds/index.md) explains
+reproducibility. Commands are in the [README](../../../README.md).

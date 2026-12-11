@@ -1,3 +1,4 @@
-# Разделы
+# Sections
 
-В `spec/` описываются пользовательские и технические контракты, в `adr/` — причины долгоживущих решений. В `plans/` у изменений есть цель и критерий приёмки. Новые документы регистрируются в индексе своего раздела.
+`spec/` holds user and technical contracts, `adr/` the reasons for long-lived decisions, and `plans/` changes with a goal
+and an acceptance criterion. Every new document is listed in its section's index.
