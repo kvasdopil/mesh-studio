@@ -1,14 +1,15 @@
 // Geometry checks on the shipped rig, run with `yarn check:rig`. Fails on:
 // weights that don't sum to 1, a neutral pose that moves vertices, a bent elbow that
 // leaves the hand behind or folds the arm, shoe triangles that flip at strong flexes, and
-// drag IK that misses a reachable target, bends a knee inwards or tilts a dragged foot.
+// drag IK that misses a reachable target, bends a knee inwards or tilts a dragged foot, and
+// live touch IK that misses, doesn't point a straight arm at a far target or jumps as it sweeps.
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { layerTriangles, pose, signedArea, skeleton } from "../src/lib/mesh/engine.ts";
-import { LIMBS, reach } from "../src/lib/mesh/ik.ts";
+import { LIMBS, reach, touch } from "../src/lib/mesh/ik.ts";
 import { EMOTIONS, NOSE } from "../src/lib/character/emotions.ts";
 import { TWIST_LIMITS } from "../src/lib/character/parts.ts";
-import { bakePoses } from "../src/lib/character/behaviour.ts";
+import { bakePoses, HAND } from "../src/lib/character/behaviour.ts";
 import { posesToJson } from "../src/lib/character/poseTables.ts";
 import { withTwist } from "../src/lib/mesh/twist.ts";
 import { rig } from "./rigFile.ts";
@@ -121,6 +122,70 @@ for (const end of Object.keys(LIMBS)) {
 }
 assert(ikMiss < 2, `drag IK misses its target by ${ikMiss}`);
 
+// Live touch IK (`touch` in ik.ts), from the neutral pose: fingertips land on targets out to her
+// side and below, where the elbow can point down; a target out of reach gets a straight arm
+// pointing at it; sweeping a target round the shoulder never jumps.
+let touchMiss = 0;
+let touchAim = 0;
+let touchStep = 0;
+let touchReached = 0;
+for (const side of ["L", "R"] as const) {
+  const still = { angles: {}, head: 0, body: 0, skins: {}, controls: {} };
+  const shoulder = skeleton(rig, {}).find((f) => f.id === "upper" + side);
+  assert(shoulder, side);
+  // Screen directions from the shoulder, `deg` from straight out to her side (down is +90 on L).
+  const at = (r: number, deg: number): [number, number] => {
+    const t = ((side === "L" ? 180 - deg : deg) * Math.PI) / 180;
+    return [shoulder.X + r * Math.cos(t), shoulder.Y + r * Math.sin(t)];
+  };
+  const posed = (angles: Record<string, number>) => {
+    const frame = skeleton(rig, angles);
+    const [s, e, w] = ["upper", "lower", "wrist"].map((id) =>
+      frame.find((f) => f.id === id + side),
+    );
+    assert(s && e && w, side);
+    const along = Math.atan2(w.y - e.y, w.x - e.x) + w.a;
+    return { s, w, tip: [w.X + HAND * Math.cos(along), w.Y + HAND * Math.sin(along)] };
+  };
+  for (const r of [100, 120, 140])
+    for (const deg of [-30, 0, 30, 60, 90]) {
+      const target = at(r, deg);
+      const { angles, miss } = touch(rig, still, side, target, HAND);
+      if (miss > 0.01) continue;
+      touchReached++;
+      const { tip } = posed(angles);
+      touchMiss = Math.max(
+        touchMiss,
+        Math.hypot((tip[0] ?? 0) - target[0], (tip[1] ?? 0) - target[1]),
+      );
+    }
+  for (const deg of [-60, -20, 20, 60]) {
+    const target = at(300, deg);
+    const { s, w } = posed(touch(rig, still, side, target, HAND).angles);
+    const off = Math.atan2(w.Y - s.Y, w.X - s.X) - Math.atan2(target[1] - s.Y, target[0] - s.X);
+    touchAim = Math.max(touchAim, Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) * 57.3);
+  }
+  let state: typeof still = still;
+  let keep: number | undefined;
+  let last: Record<string, number> | null = null;
+  for (let deg = -60; deg <= 110; deg += 1) {
+    const solved = touch(rig, state, side, at(120, deg), HAND, undefined, keep);
+    keep = solved.side;
+    if (last)
+      for (const id of ["upper", "lower"])
+        touchStep = Math.max(
+          touchStep,
+          Math.abs((solved.angles[id + side] ?? 0) - (last[id + side] ?? 0)),
+        );
+    last = solved.angles;
+    state = { ...still, angles: solved.angles };
+  }
+}
+assert(touchReached >= 16, `touch IK reaches only ${touchReached} of its test targets`);
+assert(touchMiss < 1, `touch IK misses its target by ${touchMiss}`);
+assert(touchAim < 0.5, `a straight arm points ${touchAim}° off a far target`);
+assert(touchStep < 6, `touch IK jumps ${touchStep}° as its target sweeps by 1°`);
+
 // Emotions: every bone, control and variant they name exists in the rig.
 const CONTROLS = /^(jaw|(brow|lidHeight|lookX|lookY)[LR])$/;
 assert(
@@ -187,6 +252,9 @@ const report = {
   folds,
   shoes,
   ikMiss,
+  touchMiss,
+  touchAim,
+  touchStep,
   emotions: Object.keys(EMOTIONS).length,
   twistFlips,
 };

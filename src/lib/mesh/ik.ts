@@ -79,6 +79,134 @@ export const LIMB_LIMITS: Partial<Record<string, number>> = {
 const DEG = 180 / Math.PI;
 /** An angle in degrees brought into (-180, 180]. */
 const wrap = (deg: number) => deg - 360 * Math.ceil((deg - 180) / 360);
+/** The range IK keeps a bone's angle in, in degrees. */
+const range = (id: string): [number, number] => {
+  const limit = LIMB_LIMITS[id] ?? 90;
+  return RANGES[id] ?? [-limit, limit];
+};
+
+/**
+ * Closed-form two-bone IK on screen: the bones `a` and `b` long from `shoulder` towards `goal`.
+ * The elbow points down (outwards, by `outwards`, when the arm hangs) and bends fully only while
+ * it does (see `elbowAllowed`). Gives each bone's direction (radians, screen axes) and `miss`, how
+ * far past the goal that elbow rule sends the end, in px. Out of reach the arm points straight at
+ * the goal, which isn't a miss. With `keep`, the side the elbow was on, it stays there until the
+ * other side points it down clearly further (by `ELBOW_KEEP`), so it doesn't flip over as the
+ * goal passes straight above or below the shoulder, while the arm is bent (`KEEP_BENT`). `end` is where the end goes.
+ */
+export function twoBone(
+  shoulder: Point,
+  goal: Point,
+  a: number,
+  b: number,
+  outwards: number,
+  keep?: number,
+) {
+  const [dx, dy] = [goal[0] - shoulder[0], goal[1] - shoulder[1]];
+  const far = Math.hypot(dx, dy);
+  const dir = Math.atan2(dy, dx);
+  // Soft reach: from `SOFT_REACH` px short of full reach to as far past it the arm straightens
+  // gradually, fully straight from there on (an elbow snaps straight otherwise, its angle changing
+  // ever faster as the reach runs out).
+  const past = far - (a + b - SOFT_REACH);
+  const soft =
+    past <= 0 ? far : past >= 2 * SOFT_REACH ? a + b : far - (past * past) / (4 * SOFT_REACH);
+  let d = Math.min(a + b - 1e-6, Math.max(Math.abs(a - b) + 1e-6, soft));
+  let spread = Math.acos((a * a + d * d - b * b) / (2 * a * d));
+  const low = (s: number) =>
+    Math.sin(dir + s * spread) + ELBOW_OUT * Math.cos(dir + s * spread) * outwards;
+  const best = low(1) >= low(-1) ? 1 : -1;
+  // A nearly straight arm may change sides freely: it looks the same on either.
+  const side = keep && spread > KEEP_BENT && low(keep) > low(-keep) - ELBOW_KEEP ? keep : best;
+  const off = Math.acos(Math.sin(dir + (side * Math.PI) / 2));
+  const allowed = elbowAllowed(off * DEG) / DEG;
+  const deviation = Math.PI - Math.acos((a * a + b * b - d * d) / (2 * a * b));
+  if (deviation > allowed) {
+    d = Math.min(a + b - 1e-6, Math.sqrt(a * a + b * b + 2 * a * b * Math.cos(allowed)));
+    spread = Math.acos(Math.min(1, (a * a + d * d - b * b) / (2 * a * d)));
+  }
+  const upper = dir + side * spread;
+  const elbow = [shoulder[0] + a * Math.cos(upper), shoulder[1] + a * Math.sin(upper)];
+  const end: Point = [shoulder[0] + d * Math.cos(dir), shoulder[1] + d * Math.sin(dir)];
+  const lower = Math.atan2(end[1] - (elbow[1] ?? 0), end[0] - (elbow[0] ?? 0));
+  return { upper, lower, end, side, miss: Math.max(0, d - Math.max(far, Math.abs(a - b))) };
+}
+
+/** The arm straightens gradually over this much either side of the end of its reach, in px. */
+const SOFT_REACH = 8;
+/** How much lower (as the sine of its angle below level) the other side must put an elbow. */
+const ELBOW_KEEP = 0.2;
+/** An elbow keeps its side only while bent more than this, in radians from straight at the shoulder. */
+const KEEP_BENT = 0.08;
+/** Rounds of the live arm solve: each starts from where the last left the shoulder. */
+const ARM_PASSES = 5;
+/** How far a touching hand may turn at the wrist, either way, in degrees. */
+const WRIST_LIMIT = 25;
+
+/**
+ * Live IK for a hand touching `tip` with its fingertips, `hand` px past the wrist, the hand in
+ * line with the forearm: two bones, the upper arm and the forearm with the hand. `settle` is
+ * what else the pose goes through before it's drawn (her shoulders lining up with the arm); the
+ * shoulder moves with it and with the collarbone driver, so the solve runs again from where the
+ * shoulder lands. Gives the arm's angles (the wrist turning the hand onto `tip` if the line
+ * misses it), the elbow's side (pass it back as `keep`) and `miss` from `twoBone`. A handful of skeleton passes: fast enough every frame.
+ */
+export function touch(
+  rig: Rig,
+  state: MeshPose,
+  side: "L" | "R",
+  tip: Point,
+  hand: number,
+  settle: (state: MeshPose) => MeshPose = (s) => s,
+  keep?: number,
+) {
+  const [upperId, lowerId] = LIMBS["wrist" + side] ?? ["", ""];
+  const index = (id: string) => rig.bones.findIndex((b) => b[0] === id);
+  const [iu, il, iw] = [index(upperId), index(lowerId), index("wrist" + side)];
+  const outwards = side === "L" ? -1 : 1;
+  let upper = state.angles[upperId] ?? 0;
+  let lower = state.angles[lowerId] ?? 0;
+  let miss = 0;
+  let wrist = 0;
+  let elbowSide = keep;
+  for (let pass = 0; pass < ARM_PASSES; pass++) {
+    const trial = settle({
+      ...state,
+      angles: { ...state.angles, [upperId]: upper, [lowerId]: lower },
+    });
+    const frame = skeleton(rig, trial.angles, trial.controls, trial.skins);
+    const [s, e, w] = [frame[iu], frame[il], frame[iw]];
+    if (!s || !e || !w) break;
+    const a = Math.hypot(e.X - s.X, e.Y - s.Y);
+    const b = Math.hypot(w.X - e.X, w.Y - e.Y);
+    const nowUpper = Math.atan2(e.Y - s.Y, e.X - s.X);
+    const nowLower = Math.atan2(w.Y - e.Y, w.X - e.X);
+    const solved = twoBone([s.X, s.Y], tip, a, b + hand, outwards, elbowSide);
+    miss = solved.miss;
+    elbowSide = solved.side;
+    // The upper arm turns within its range; the forearm aims from where its elbow gets to (so
+    // held back by that range, it still points at the goal).
+    const next = soften(upper + wrap((solved.upper - nowUpper) * DEG), ...range(upperId));
+    const turned = (next - upper) / DEG;
+    const [ex, ey] = [s.X + a * Math.cos(nowUpper + turned), s.Y + a * Math.sin(nowUpper + turned)];
+    const aim = Math.atan2(solved.end[1] - ey, solved.end[0] - ex);
+    upper = next;
+    lower = soften(lower + wrap((aim - nowLower - turned) * DEG), ...range(lowerId));
+    // The wrist turns the hand onto the tip, by its sideways offset from the forearm's line.
+    const along = aim;
+    const [wx, wy] = [ex + b * Math.cos(along), ey + b * Math.sin(along)];
+    const across = Math.cos(along) * (tip[1] - wy) - Math.sin(along) * (tip[0] - wx);
+    wrist = Math.max(
+      -WRIST_LIMIT,
+      Math.min(WRIST_LIMIT, Math.asin(Math.max(-1, Math.min(1, across / hand))) * DEG),
+    );
+  }
+  return {
+    angles: { [upperId]: upper, [lowerId]: lower, ["wrist" + side]: wrist },
+    side: elbowSide,
+    miss,
+  };
+}
 
 /**
  * New local angles for the two bones above `end` that bring it as near as they can to
@@ -131,10 +259,6 @@ function solve(rig: Rig, state: MeshPose, end: string, target: Point) {
   const rest = (id: string) => rig.rest[id] ?? 0;
   const upperId = limb[0];
   const lowerId = limb[1];
-  const range = (id: string): [number, number] => {
-    const limit = LIMB_LIMITS[id] ?? 90;
-    return RANGES[id] ?? [-limit, limit];
-  };
   const clamp = (id: string, deg: number) => Math.round(soften(wrap(deg), ...range(id)));
   // Elbows point down: the bend whose elbow sits lower (and outwards, when the arm hangs).
   const low = (s: number) => bend(s).joint[1] + ELBOW_OUT * bend(s).joint[0] * outwards;

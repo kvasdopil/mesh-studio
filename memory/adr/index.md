@@ -15,4 +15,5 @@
 - [0013. Hexagonal meshes](0013-hexagonal-meshes.md)
 - [0014. Collarbones driven by the upper arms](0014-driven-collarbones.md)
 - [0015. Legs lift by swinging out at the hip; soft joint ranges](0015-leg-stretch-and-joint-ranges.md)
-- [0016. Precomputed reach and lift poses](0016-precomputed-poses.md)
+- [0016. Precomputed reach and lift poses](0016-precomputed-poses.md) (arms superseded by 0017)
+- [0017. Arms solved live with two-bone IK](0017-live-arm-ik.md)

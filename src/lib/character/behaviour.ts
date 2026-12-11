@@ -11,7 +11,7 @@
 //   - She blinks every few seconds, unless an emotion is showing or her lids are posed shut.
 //   - The hair, fringe and bow hang with weight and wiggle.
 import { HEAD_PITCH, HIP_X, HIP_Y, own, skeleton, twistKey, type Point } from "../mesh/engine.ts";
-import { nearestReach, reach } from "../mesh/ik.ts";
+import { nearestReach, reach, touch, twoBone } from "../mesh/ik.ts";
 import type { MeshPose, Rig } from "../mesh/rig.ts";
 import { emotionWeight, EMOTIONS, withEmotion } from "./emotions.ts";
 import { eyesOf, lookAt, LOW_RANGE, NO_LOOK, WAIST, type Look } from "./follow.ts";
@@ -45,7 +45,7 @@ const REACH_WRIST = 0.45;
  * line with the forearm, so the fingertips land on it with the wrist nearly straight. Beyond `TOUCH_FADE`
  * more she only reaches out (below the waist).
  */
-const HAND = 45;
+export const HAND = 45;
 const TOUCH_FADE = 40;
 /**
  * She doesn't reach for the pointer around her head (within `HEAD_CLEAR` bind px of the middle of
@@ -59,16 +59,12 @@ const MISS_OK = 6;
 const MISS_FADE = 20;
 const BODY_CLEAR = 14;
 const HEM = 385;
-/** How far a touching hand may turn at the wrist, either way, in degrees, and how many times the
- * arm is solved again to bring the hand in line with the forearm. */
-const WRIST_LIMIT = 25;
-const ALIGN = 3;
+/** A touching arm's angles blend in over the first `TOUCH_BLEND` of its easing in. */
+const TOUCH_BLEND = 0.25;
 /**
- * The arm, leg and weight tables are solved once over these grids: fingertip goals `ARM_STEP`
- * bind px apart, lifts `LIFT_STEP` px apart and leg stretches and weight shifts `SHARE_STEP`
- * apart. Between grid points a pose is interpolated, so no IK runs while she moves.
+ * The leg and weight tables are solved once over these grids: lifts `LIFT_STEP` px apart and leg
+ * stretches and weight shifts `SHARE_STEP` apart. Between grid points a pose is interpolated.
  */
-const ARM_STEP = 5;
 const LIFT_STEP = 1;
 const SHARE_STEP = 0.05;
 /**
@@ -99,20 +95,17 @@ const BALANCE_NEAR = 0.35;
 const BALANCE_UPPER = 55;
 const BALANCE_LOWER = 15;
 const BALANCE_WRIST = 10;
-/** Within `STRAIGHT_FROM` bind px of the edge of her reach and beyond, the reaching arm goes straight. */
+/** Within `STRAIGHT_FROM` bind px of the edge of her reach and beyond, an arm can point anywhere. */
 const STRAIGHT_FROM = 14;
-/** Passes that settle the straight arm's aim (each one leaves about a quarter of the error). */
-const AIM_PASSES = 4;
 /**
  * Past her reach, out to the side beyond her foot, she leans out after the pointer: fully once it
  * is `LUNGE_RANGE` bind px beyond (see assets/references/lean-out-nano-banana.png). Her weight goes
  * onto the front leg, straight and planted; her pelvis tips `LUNGE_TILT` degrees, the front hip
  * down, and her back curves on towards the pointer, `LUNGE_WAIST` at the waist and `LUNGE_CHEST`
- * below the ribs. The shoulders don't simply follow the chest: the reaching one drops out towards
- * the pointer (`LUNGE_REACH`) and the other hikes up with its raised arm (`LUNGE_HIKE`). The back leg
- * swings out `LUNGE_SWING` degrees, its knee bent `LUNGE_KNEE` (down: a knee never bends the other
- * way), and the back arm reaches back out along her line for balance, straight (`LUNGE_BALANCE` of
- * the balance pose, turned `LUNGE_ARM` degrees on). The head turns `LUNGE_LOOK` degrees into the reach. The front
+ * below the ribs. Her arms and shoulders run in one line from hand to hand (see `shoulders`): the
+ * reaching shoulder rises with the reaching arm, the other drops, and the back arm points back out
+ * along the line, straight. The back leg swings out `LUNGE_SWING` degrees, its knee bent `LUNGE_KNEE`
+ * (down: a knee never bends the other way). The head turns `LUNGE_LOOK` degrees into the reach. The front
  * arm stretches out towards the pointer. She leans out over `LUNGE_RISE` ms and back over
  * `LUNGE_DROP`.
  */
@@ -120,13 +113,19 @@ const LUNGE_RANGE = 110;
 const LUNGE_TILT = 14;
 const LUNGE_WAIST = 10;
 const LUNGE_CHEST = 18;
-const LUNGE_REACH = 26;
-const LUNGE_HIKE = 22;
+/**
+ * In a lean the collarbones turn this share of the way into the line of the arms. A shoulder can
+ * rise a long way (up to `SHOULDER_UP` degrees) but not drop against the chest (`SHOULDER_DOWN`).
+ */
+const LINE_SHARE = 0.85;
+const SHOULDER_UP = 45;
+const SHOULDER_DOWN = 0;
+/** ...and the back collarbone tips no more than this many degrees below level on screen. */
+const SHOULDER_SAG = 10;
 const LUNGE_SWING = 48;
 const LUNGE_KNEE = 10;
 const LUNGE_BALANCE = 1.2;
-const LUNGE_ARM = -20;
-const LUNGE_LOOK = 10;
+const LUNGE_LOOK = 18;
 /** Leaning far out is fun: she starts to smile at `GRIN_FROM` of the full lean, fully by `GRIN_FULL`. */
 const GRIN_FROM = 0.4;
 const GRIN_FULL = 0.8;
@@ -377,7 +376,7 @@ export function reachZones(rig: Rig, state: MeshPose): Mark[] {
     const near: Point[] = [];
     for (let deg = 0; deg < 360; deg += 4) {
       const t = (deg * Math.PI) / 180;
-      const r = nearestReach(upper, lower, t) + HAND;
+      const r = nearestReach(upper, lower + HAND, t);
       near.push([at[0] + r * Math.cos(t), at[1] + r * Math.sin(t)]);
     }
     marks.push({ shape: { polygon: near }, ...noReach, clip });
@@ -410,75 +409,13 @@ function moveHips(controls: MeshPose["controls"], dx: number, dy: number) {
 }
 
 /**
- * The poses she takes, solved once in her neutral pose over grids of goals (see `ARM_STEP`):
- * each arm's for fingertip goals, each leg's lift and the weight shift. `yarn poses` writes them
+ * The leg poses she takes, solved once in her neutral pose over grids of goals (see `LIFT_STEP`):
+ * each leg's lift and the weight shift. (Arms are solved live: `touch` in ik.ts.) `yarn poses` writes them
  * to public/mesh/poses.json, so the page doesn't solve them; the behaviour interpolates.
  */
 export function bakePoses(rig: Rig): PoseTables {
   const NEUTRAL: MeshPose = { angles: {}, head: 0, body: 0, skins: {}, controls: {} };
   const neutral = skeleton(rig, {}, {}, {});
-  /**
-   * Arm angles that put one hand's fingertips on `tip`, the hand in line with the forearm: the
-   * wrist goes short of the fingertips by the hand, along the line from the elbow, found again
-   * from each new elbow. `miss` is how far the wrist ends from where it should be, in bind px.
-   */
-  function aim(state: MeshPose, side: Side, tip: Point, shoulder: { X: number; Y: number }) {
-    const short = (from: { X: number; Y: number }): Point => {
-      const d = Math.hypot(tip[0] - from.X, tip[1] - from.Y) || 1;
-      return [tip[0] - (HAND * (tip[0] - from.X)) / d, tip[1] - (HAND * (tip[1] - from.Y)) / d];
-    };
-    let goal = short(shoulder);
-    let ik = reach(rig, state, "wrist" + side, goal);
-    let posed = skeleton(rig, { ...state.angles, ...ik }, state.controls, state.skins);
-    for (let i = 0; i < ALIGN; i++) {
-      const elbow = posed.find((f) => f.id === "lower" + side);
-      if (!elbow) break;
-      goal = short(elbow);
-      ik = reach(rig, state, "wrist" + side, goal);
-      posed = skeleton(rig, { ...state.angles, ...ik }, state.controls, state.skins);
-    }
-    const wrist = posed.find((f) => f.id === "wrist" + side);
-    const miss = wrist ? Math.hypot(wrist.X - goal[0], wrist.Y - goal[1]) : Infinity;
-    return { ik, posed, miss };
-  }
-
-  /**
-   * The arm pose for fingertips on `tip` in the neutral pose, as [upper, lower, wrist, miss]:
-   * the wrist takes what is left of the hand's aim, within a natural bend.
-   */
-  function armAt(side: Side, tip: Point): number[] {
-    const shoulder = neutral.find((f) => f.id === "upper" + side);
-    if (!shoulder) return [0, 0, 0, Infinity];
-    const { ik, posed, miss } = aim(NEUTRAL, side, tip, shoulder);
-    const lower = posed.find((f) => f.id === "lower" + side);
-    const wrist = posed.find((f) => f.id === "wrist" + side);
-    let turn = 0;
-    if (lower && wrist) {
-      const along = Math.atan2(wrist.y - lower.y, wrist.x - lower.x);
-      const toward = Math.atan2(tip[1] - wrist.Y, tip[0] - wrist.X);
-      const deg = ((toward - along - lower.a) * 180) / Math.PI;
-      const wrapped = deg - 360 * Math.round(deg / 360);
-      turn = Math.max(-WRIST_LIMIT, Math.min(WRIST_LIMIT, wrapped));
-    }
-    return [ik["upper" + side] ?? 0, ik["lower" + side] ?? 0, turn, Math.min(miss, 1000)];
-  }
-
-  /**
-   * Each arm's poses over the fingertip goals on its own side, as far as it can reach and a
-   * little more, around its shoulder in the neutral pose.
-   */
-  function armTable(side: Side): Table {
-    const shoulder = neutral.find((f) => f.id === "upper" + side);
-    const radius = armLength(rig, side) + HAND + TOUCH_FADE + ARM_STEP;
-    const [x, y] = [shoulder?.X ?? rig.width / 2, shoulder?.Y ?? 0];
-    const middle = rig.width / 2 + (side === "L" ? ARM_STEP : -ARM_STEP);
-    const [from, to] = side === "L" ? [x - radius, middle] : [middle, x + radius];
-    const size = [Math.ceil((to - from) / ARM_STEP) + 1, Math.ceil((2 * radius) / ARM_STEP) + 1];
-    return bake([from, y - radius], [ARM_STEP, ARM_STEP], size, 4, ([px = 0, py = 0]) =>
-      armAt(side, [px, py]),
-    );
-  }
-
   /** How far (hip swing, knee bend) one leg turns to lift its foot `height` px, solved by halving. */
   function liftAt(side: Side, height: number, stretch: number): number[] {
     const [thigh, shin, foot] = [`thigh${side}`, `shin${side}`, `foot${side}`];
@@ -531,7 +468,6 @@ export function bakePoses(rig: Rig): PoseTables {
   const lifts = Math.round(LIFT_MAX / LIFT_STEP) + 1;
   const shares = Math.round(1 / SHARE_STEP) + 1;
   return {
-    arm: both(armTable),
     lift: both((side) =>
       bake([0, 0], [LIFT_STEP, SHARE_STEP], [lifts, shares], 2, ([h = 0, s = 0]) =>
         liftAt(side, h, s),
@@ -546,8 +482,6 @@ export function bakePoses(rig: Rig): PoseTables {
 /** `poses`: the rig's tables from `bakePoses`, solved here if not given. */
 export function createBehaviour(rig: Rig, poses: PoseTables = bakePoses(rig)) {
   const tables = poses;
-  // Where the arm tables were solved: her neutral pose.
-  const neutral = skeleton(rig, {}, {}, {});
   const eyes = eyesOf(rig);
   const hair = createHair(rig);
   const headLimit = TWIST_LIMITS.head ?? 24;
@@ -557,9 +491,13 @@ export function createBehaviour(rig: Rig, poses: PoseTables = bakePoses(rig)) {
   let head = { yaw: 0, pitch: 0, tilt: 0 };
   let body = { lean: 0, twist: 0 };
   // Each arm on its own: how far it reaches out and to touch (0..1), and where its hand goes.
-  const arms: Record<Side, { reach: number; touch: number; hand: Point | null }> = {
-    L: { reach: 0, touch: 0, hand: null },
-    R: { reach: 0, touch: 0, hand: null },
+  // `elbow`: the side its elbow is on, kept from frame to frame (see `twoBone`).
+  const arms: Record<
+    Side,
+    { reach: number; touch: number; hand: Point | null; elbow: number | undefined }
+  > = {
+    L: { reach: 0, touch: 0, hand: null, elbow: undefined },
+    R: { reach: 0, touch: 0, hand: null, elbow: undefined },
   };
   // How far each leg is lifted for the pointer under it (0..1).
   // `toward` leads `lift` (two easings in a row), so a leg starts and stops moving gently.
@@ -574,21 +512,54 @@ export function createBehaviour(rig: Rig, poses: PoseTables = bakePoses(rig)) {
     amount: 0,
     toward: 0,
   };
-  // How far each collarbone turns against the chest while she leans (degrees, this frame).
-  const shrugs: Record<Side, number> = { L: 0, R: 0 };
   /**
-   * The collarbones' lean shrugs. While she leans the collarbone driver (which shrugs a raised arm's
-   * shoulder) fades out, so the shoulders move as the lean says: the arm above the chest is raised
-   * mostly by the lean, not by her.
+   * While she leans, her arms and shoulders run in one straight line from hand to hand: the
+   * collarbones turn (`LINE_SHARE` of the way, within `SHOULDER_UP` / `SHOULDER_DOWN`) to lie along the
+   * reaching arm, the back one along its opposite, and the back arm points out along that line too.
+   * An arm keeps its own direction as its collarbone turns. The collarbone driver (which shrugs a
+   * raised arm's shoulder) fades out meanwhile: the line takes its place.
    */
   function shoulders(state: MeshPose): MeshPose {
     const a = lunge.amount;
-    if (a < GROUNDED) return state;
+    const front = lunge.side;
+    if (!front || a < GROUNDED) return state;
+    const back: Side = front === "L" ? "R" : "L";
     const angles = { ...state.angles };
+    const frame = skeleton(rig, angles, state.controls, state.skins);
+    const at = (id: string) => frame.find((f) => f.id === id);
+    const towards = (from: string, to: string) => {
+      const [p, q] = [at(from), at(to)];
+      return p && q ? Math.atan2(q.Y - p.Y, q.X - p.X) : 0;
+    };
+    const degrees = (r: number) => {
+      const d = (r * 180) / Math.PI;
+      return d - 360 * Math.round(d / 360);
+    };
+    const line = towards("upper" + front, "lower" + front);
+    // A collarbone's tip rises as it turns by AWAY[side] degrees.
+    const clamp = (side: Side, v: number) =>
+      AWAY[side] * Math.max(-SHOULDER_DOWN, Math.min(SHOULDER_UP, AWAY[side] * v));
+    for (const [side, dir] of [
+      [front, line],
+      [back, line + Math.PI],
+    ] as const) {
+      const now = towards("clavicle" + side, "upper" + side);
+      let lift = LINE_SHARE * degrees(dir - now);
+      // Nor does the back one sag on screen: at most `SHOULDER_SAG` below level, however far she
+      // leans (the reaching one follows its arm).
+      const turned = now + (lift * Math.PI) / 180;
+      const sag = degrees(Math.atan2(Math.sin(turned), Math.abs(Math.cos(turned))));
+      if (side === back && sag > SHOULDER_SAG) lift += AWAY[side] * (sag - SHOULDER_SAG);
+      const turn = clamp(side, lift) * a;
+      angles["clavicle" + side] = (angles["clavicle" + side] ?? 0) + turn;
+      angles["upper" + side] = (angles["upper" + side] ?? 0) - turn;
+    }
+    // The back arm swings out along the line (it kept its direction through its collarbone's turn).
+    const arm = degrees(line + Math.PI - towards("upper" + back, "lower" + back));
+    angles["upper" + back] = (angles["upper" + back] ?? 0) + arm * a;
     for (const side of ["L", "R"] as const) {
       const id = "clavicle" + side;
-      const set = angles[id] ?? 0;
-      angles[id] = set + shrugs[side] - a * (own(rig, angles, id) - set);
+      angles[id] = (angles[id] ?? 0) - a * (own(rig, angles, id) - (angles[id] ?? 0));
     }
     return { ...state, angles };
   }
@@ -602,46 +573,18 @@ export function createBehaviour(rig: Rig, poses: PoseTables = bakePoses(rig)) {
     now + (to - now) * (1 - Math.exp(-dt / (to > now ? BODY_LAG : RELEASE_LAG)));
 
   /**
-   * `p` on screen as the same place relative to the arm's collarbone in the neutral pose: the
-   * chest may have leant, turned or moved, and the arm tables are solved without that.
-   */
-  function toNeutral(
-    frame: ReturnType<typeof skeleton>,
-    side: Side,
-    [x, y]: Point,
-    shrug = 0,
-  ): Point {
-    const pivot = frame.find((f) => f.id === "clavicle" + side);
-    const chest = frame.find((f) => f.id === "chest");
-    const home = neutral.find((f) => f.id === "clavicle" + side);
-    const upright = neutral.find((f) => f.id === "chest");
-    if (!pivot || !chest || !home || !upright) return [x, y];
-    // `shrug`: the collarbone's own posed turn in degrees, beyond what its driver adds.
-    const turn = upright.a - chest.a - (shrug * Math.PI) / 180;
-    const [dx, dy] = [x - pivot.X, y - pivot.Y];
-    return [
-      home.X + dx * Math.cos(turn) - dy * Math.sin(turn),
-      home.Y + dx * Math.sin(turn) + dy * Math.cos(turn),
-    ];
-  }
-
-  /**
-   * Angles that move one arm's hand towards the pointer, blended in by how far that arm is
-   * reaching to touch, or null when it isn't.
+   * Angles that move one arm's hand to touch the pointer, or null when it isn't reaching. The
+   * arm is solved live (`touch` in ik.ts) every frame, through her shoulders lining up. Easing in
+   * and out, the fingertips' goal swings round the shoulder from where the hand is to the pointer;
+   * the angles blend in over the first `TOUCH_BLEND` of the way.
    */
   function touchAt(state: MeshPose, side: Side, dt: number) {
     const arm = arms[side];
     const frame = skeleton(rig, state.angles, state.controls, state.skins);
     const shoulder = frame.find((f) => f.id === "upper" + side);
     const mine = !!pointer && (side === "L") === pointer[0] < rig.width / 2;
-    const reachable = armLength(rig, side) + HAND;
-    // Past the reach the fingertips stretch towards the pointer as far as they go.
-    const within = (p: Point): Point => {
-      if (!shoulder) return p;
-      const d = Math.hypot(p[0] - shoulder.X, p[1] - shoulder.Y);
-      const k = d > reachable - 1 ? (reachable - 1) / d : 1;
-      return [shoulder.X + (p[0] - shoulder.X) * k, shoulder.Y + (p[1] - shoulder.Y) * k];
-    };
+    const [upperLength, lowerLength] = armSegments(rig, side);
+    const reachable = upperLength + lowerLength + HAND;
     let want = 0;
     if (pointer && shoulder && mine && !onHerself(frame, pointer)) {
       const d = Math.hypot(pointer[0] - shoulder.X, pointer[1] - shoulder.Y);
@@ -652,9 +595,12 @@ export function createBehaviour(rig: Rig, poses: PoseTables = bakePoses(rig)) {
       // Nor where the elbow would have to point out or up: the arm can't get there. A straight
       // arm, at the edge of her reach and beyond, points anywhere.
       if (want > 0) {
-        const [, , , miss = 0] = sample(
-          tables.arm[side],
-          toNeutral(frame, side, within(pointer), state.angles["clavicle" + side]),
+        const { miss } = twoBone(
+          [shoulder.X, shoulder.Y],
+          pointer,
+          upperLength,
+          lowerLength + HAND,
+          side === "L" ? -1 : 1,
         );
         const fits = Math.min(1, Math.max(0, (MISS_FADE - miss) / (MISS_FADE - MISS_OK)));
         const straight = Math.min(1, Math.max(0, (d - reachable + STRAIGHT_FROM) / STRAIGHT_FROM));
@@ -664,6 +610,7 @@ export function createBehaviour(rig: Rig, poses: PoseTables = bakePoses(rig)) {
     arm.touch = settle(arm.touch, want, dt);
     if (!shoulder || arm.touch < 0.01) {
       arm.hand = null;
+      arm.elbow = undefined;
       return null;
     }
     // The fingertips follow the pointer only on its own side; once it has gone over, they stay put.
@@ -676,49 +623,50 @@ export function createBehaviour(rig: Rig, poses: PoseTables = bakePoses(rig)) {
           ]
         : [...pointer];
     }
-    const tip = arm.hand;
-    if (!tip) return null;
-    const [solved = 0, bent = 0, turn = 0] = sample(
-      tables.arm[side],
-      toNeutral(frame, side, within(tip), state.angles["clavicle" + side]),
+    const target = arm.hand;
+    const elbow = frame.find((f) => f.id === "lower" + side);
+    const wrist = frame.find((f) => f.id === "wrist" + side);
+    if (!target || !elbow || !wrist) return null;
+    // Where the fingertips are now: the hand's length on along the forearm.
+    const forearm = Math.hypot(wrist.X - elbow.X, wrist.Y - elbow.Y) || 1;
+    const rest: Point = [
+      wrist.X + (HAND * (wrist.X - elbow.X)) / forearm,
+      wrist.Y + (HAND * (wrist.Y - elbow.Y)) / forearm,
+    ];
+    // Round the shoulder (out to her side, never across her body), so the hand swings up and out
+    // and doesn't pass close by the shoulder, where the elbow would fold over quickly.
+    const t = arm.touch;
+    const outward = side === "L" ? Math.PI : 0;
+    const polar = ([x, y]: Point) => {
+      const turn = Math.atan2(y - shoulder.Y, x - shoulder.X) - outward;
+      return [
+        Math.hypot(x - shoulder.X, y - shoulder.Y),
+        turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI)),
+      ];
+    };
+    const [r0 = 0, a0 = 0] = polar(rest);
+    const [r1 = 0, a1 = 0] = polar(target);
+    const [r, turn] = [r0 + (r1 - r0) * t, outward + a0 + (a1 - a0) * t];
+    const tip: Point = [shoulder.X + r * Math.cos(turn), shoulder.Y + r * Math.sin(turn)];
+    // Only the reaching arm lines up with her shoulders; the other one's line takes over after.
+    const solved = touch(
+      rig,
+      state,
+      side,
+      tip,
+      HAND,
+      side === lunge.side ? shoulders : undefined,
+      arm.elbow,
     );
-    // Past her reach the arm goes straight, pointing at the pointer from the shoulder.
-    let [upper, lower] = [solved, bent];
-    if (shoulder) {
-      const d = Math.hypot(tip[0] - shoulder.X, tip[1] - shoulder.Y);
-      const straight = Math.min(1, Math.max(0, (d - reachable + STRAIGHT_FROM) / STRAIGHT_FROM));
-      if (straight > 0) {
-        // Aim the straight arm, shoulder to wrist, at the pointer; the collarbone moves with the
-        // arm (its driver), so a few passes settle it.
-        let pointing = state.angles["upper" + side] ?? 0;
-        for (let pass = 0; pass < AIM_PASSES; pass++) {
-          const trial = shoulders({
-            ...state,
-            angles: { ...state.angles, ["upper" + side]: pointing, ["lower" + side]: 0 },
-          });
-          const posed = skeleton(rig, trial.angles, trial.controls, trial.skins);
-          const from = posed.find((f) => f.id === "upper" + side);
-          const to = posed.find((f) => f.id === "wrist" + side);
-          if (!from || !to) break;
-          const now = Math.atan2(to.Y - from.Y, to.X - from.X);
-          const aim = Math.atan2(tip[1] - from.Y, tip[0] - from.X);
-          let delta = ((aim - now) * 180) / Math.PI;
-          delta -= 360 * Math.round(delta / 360);
-          pointing += delta;
-        }
-        upper += (pointing - upper) * straight;
-        lower *= 1 - straight;
-      }
-    }
-    const mix = (bone: string, to: number) => {
-      const from = state.angles[bone] ?? 0;
-      return { [bone]: from + (to - from) * arm.touch };
-    };
-    return {
-      ...mix("upper" + side, upper),
-      ...mix("lower" + side, lower),
-      ...mix("wrist" + side, turn),
-    };
+    arm.elbow = solved.side;
+    const angles = solved.angles;
+    const blend = Math.min(1, t / TOUCH_BLEND);
+    return Object.fromEntries(
+      Object.entries(angles).map(([bone, to]) => {
+        const from = state.angles[bone] ?? 0;
+        return [bone, from + (to - from) * blend];
+      }),
+    );
   }
 
   /**
@@ -796,8 +744,6 @@ export function createBehaviour(rig: Rig, poses: PoseTables = bakePoses(rig)) {
     lunge.toward += (want - lunge.toward) * k;
     lunge.amount += (lunge.toward - lunge.amount) * k;
     const front = lunge.side;
-    shrugs.L = 0;
-    shrugs.R = 0;
     if (!front || lunge.amount < GROUNDED) return state;
     const back: Side = front === "L" ? "R" : "L";
     const a = lunge.amount;
@@ -807,12 +753,9 @@ export function createBehaviour(rig: Rig, poses: PoseTables = bakePoses(rig)) {
       [bone]: (state.angles[bone] ?? 0) + s * deg * a,
     });
     const plant = frame.find((f) => f.id === "foot" + front);
-    shrugs[front] = s * LUNGE_REACH * a;
-    shrugs[back] = s * LUNGE_HIKE * a;
-    const lifted = balance(state.angles, back, a * LUNGE_BALANCE);
+    // The back arm lifts for balance, its elbow straightening; `shoulders` then lines it up.
     const reachBack = {
-      ...lifted,
-      ["upper" + back]: (lifted["upper" + back] ?? 0) + s * LUNGE_ARM * a,
+      ...balance(state.angles, back, a * LUNGE_BALANCE),
       ["lower" + back]: (state.angles["lower" + back] ?? 0) * (1 - a),
     };
     const tilt = LUNGE_TILT * a;
@@ -829,10 +772,9 @@ export function createBehaviour(rig: Rig, poses: PoseTables = bakePoses(rig)) {
         ...add("thigh" + back, LUNGE_SWING - LUNGE_TILT + LUNGE_KNEE / 2),
         ...add("shin" + back, -LUNGE_KNEE),
         ...add("foot" + back, -LUNGE_SWING / 2),
-        // The back arm reaches back along her line: the balance pose, lower, its elbow straight.
         ...reachBack,
       },
-      head: state.head - s * LUNGE_LOOK * a,
+      head: Math.max(-headLimit, Math.min(headLimit, state.head + s * LUNGE_LOOK * a)),
     };
     // The front foot stays where it stood.
     const moved = skeleton(rig, out.angles, out.controls, out.skins).find(

@@ -1,5 +1,5 @@
 // Poses solved once ahead of time over a regular grid of goals, then read back by interpolating
-// between the nearest grid points, so the character needs no IK while she moves.
+// between the nearest grid points, so her legs need no IK while she moves.
 
 /** Values (`width` per point) over a grid of `size` points per axis from `origin` by `step`. */
 export type Table = {
@@ -62,7 +62,7 @@ export function sample(table: Table, point: readonly number[]): number[] {
 
 type Sides = { L: Table; R: Table };
 /** The behaviour's tables (see `bakePoses` in behaviour.ts). */
-export type PoseTables = { arm: Sides; lift: Sides; weight: Sides };
+export type PoseTables = { lift: Sides; weight: Sides };
 
 /** Tables as JSON, values rounded to `digits` decimals. */
 export function posesToJson(poses: PoseTables, digits = 2) {
@@ -75,7 +75,7 @@ export function posesToJson(poses: PoseTables, digits = 2) {
     data: Array.from(data, round),
   });
   const sides = ({ L, R }: Sides) => ({ L: table(L), R: table(R) });
-  return { arm: sides(poses.arm), lift: sides(poses.lift), weight: sides(poses.weight) };
+  return { lift: sides(poses.lift), weight: sides(poses.weight) };
 }
 
 /** Tables from `posesToJson`'s JSON; throws on anything else. */
@@ -105,7 +105,6 @@ export function parsePoses(json: unknown): PoseTables {
   };
   const sides = (v: unknown): Sides => ({ L: table(field(v, "L")), R: table(field(v, "R")) });
   return {
-    arm: sides(field(json, "arm")),
     lift: sides(field(json, "lift")),
     weight: sides(field(json, "weight")),
   };

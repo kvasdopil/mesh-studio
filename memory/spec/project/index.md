@@ -18,17 +18,20 @@ away from her body and forward, the hand hanging partly down. With the pointer o
 within its length of the shoulder, but not around her head (75 px from her eyes), over her body (between her
 shoulders, down to the apron's hem) or where her elbow would have to point out or up (the hand would miss by 6–20 px:
 the touch fades), that arm reaches to touch it with her fingertips: the hand stays in line with the forearm (the wrist bends
-at most 25°) and its fingertips land on it (the reach is the arm's length from the rig plus the palm's 45 px). These
-reaches, the leg lifts and the weight shift below are solved ahead of time (`public/mesh/poses.json`) and interpolated;
-nothing is solved while she moves. Only one leg lifts at a time: the other starts only once the first is
+at most 25°) and its fingertips land on it (the reach is the arm's length from the rig plus the palm's 45 px). The arm
+is solved live every frame, so the fingertips land on the pointer in any pose, and it straightens smoothly at the end of
+its reach; a touch swings the hand up and out round the shoulder. The leg lifts and the weight shift below are solved
+ahead of time (`public/mesh/poses.json`) and interpolated. Only one leg lifts at a time: the other starts only once the first is
 back down, and each eases in and out of its lift, so she never jumps between poses. Out to her side, above and beyond a foot
 (more than 34 px past it), she reaches with that arm however far the pointer is, and past her reach she leans out
 after it (fully 110 px beyond), as in assets/references/lean-out-nano-banana.png: her weight on the front leg, straight
 and planted; her pelvis tipped up to 14° with the front hip down; her back curving on towards the pointer at the
-waist and below the ribs; the reaching shoulder dropping out towards the pointer and the other hiking up; the reaching
-arm straight; the back leg swung out about 48° with its knee bent a little downwards; the back arm reaching straight
-back out along her line; her
-head turned into the reach, smiling once she leans most of the way. The lean scales with how far to the side (not above or below) the pointer is and eases in
+waist and below the ribs; her arms and shoulders in one straight line from hand
+to hand (the reaching shoulder rising with the reaching arm, which points straight at the pointer, the other shoulder
+never dropping (a shoulder rises up to 45° but does not drop against the chest, and the back one never tips more
+than 10° below level), and the back arm pointing back out along the line); the back leg swung out about 48° with its knee bent a
+little downwards; her
+head turned well into the reach (up to 22°), smiling once she leans most of the way. The lean scales with how far to the side (not above or below) the pointer is and eases in
 over about half a second. It and the feet dodging take turns: one waits until the other is back to rest. The scene
 canvas takes the whole scene box: the camera frames the figure (or the face) in the middle and shows more around it. Her feet keep
 out of the pointer's way: with it under a leg (below a third of the way down the thigh, down to 16 px under the sole,

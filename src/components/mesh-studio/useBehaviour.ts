@@ -7,7 +7,7 @@ import { cameraOn } from "@/lib/mesh/draw.ts";
 import type { MeshPose, Rig } from "@/lib/mesh/rig.ts";
 import { toBind } from "./screen.ts";
 
-/** Her poses, solved ahead of time for the rig (`yarn poses`). */
+/** Her leg poses, solved ahead of time for the rig (`yarn poses`). */
 const POSES_URL = "/mesh/poses.json";
 
 /**

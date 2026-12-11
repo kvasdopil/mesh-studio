@@ -49,8 +49,8 @@ python mesh-tools/build.py
 yarn check:rig
 ```
 
-`build.py` ends by running `yarn poses`, which solves the poses the character takes (arm reaches, leg lifts, weight
-shift) over grids of goals and writes `public/mesh/poses.json`; the page interpolates them instead of running IK. Run
+`build.py` ends by running `yarn poses`, which solves the poses the character takes (leg lifts, weight shift; arms
+are solved live) over grids of goals and writes `public/mesh/poses.json`; the page interpolates them instead of running IK. Run
 `yarn poses` again after changing those poses in `src/lib/character/behaviour.ts`; `yarn check:rig` fails while the
 file is out of date.
 

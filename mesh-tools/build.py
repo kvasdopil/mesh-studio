@@ -18,10 +18,12 @@ order=['hair','legL','legR','armL','armR','shirt','body','head']
 PARTS={'hair':['backhair'],'legL':['legL','footL'],'legR':['legR','footR'],'shirt':['body'],
        'armL':['armL'],'armR':['armR'],'body':['apron','belt'],'head':['face','bangs']}
 L,R=joints('L'),joints('R')
-# Each collarbone turns about the base of the neck and carries its arm, so a raised arm lifts
-# the shoulder with it (the rig's `drivers` shrug it as the upper arm rises past SHRUG degrees).
-CLAVICLE={'L':(176,174),'R':(208,174)}
-SHRUG,SHRUG_SHARE=50,0.25
+# Each collarbone turns about the spine at the base of the neck and carries its arm, so the two
+# shoulders swing as one line about the spine, and a raised arm lifts its shoulder (the rig's
+# `drivers` shrug it as the upper arm rises past SHRUG degrees; the share keeps the shoulder's
+# travel as it was with the old, shorter collarbones pivoting 16 px out).
+CLAVICLE={'L':(192,174),'R':(192,174)}
+SHRUG,SHRUG_SHARE=50,0.16
 # The legs turn high under the shirt's hem at HIP_JOINT, so a raised thigh's outer corner slides
 # under the shirt and the hip's outline runs straight into it; the knees sit about halfway to the
 # ankles (details.py, y 460), the thigh a little longer than the shin.

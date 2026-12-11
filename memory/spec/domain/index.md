@@ -21,7 +21,8 @@ The shirt lies under the arms and the apron over them. The arms and hands are bo
 rig's `rest` angles, which the skeleton adds to every pose, hang them down, so an angle of 0 means arms down. A
 sleeve's round cap lies over the shirt's shoulder, so the shoulder has no seam line, and a lifted arm shows the
 drawn sleeve and armpit. Upper arm and forearm blend across the elbow along the arm. Each arm hangs from a
-collarbone that turns about the base of the neck and carries the shirt's shoulder; the rig's `drivers` shrug it
+collarbone that turns about the spine at the base of the neck (both pivot at (192, 174), so the shoulders swing as
+one line about the spine) and carries the shirt's shoulder; the rig's `drivers` shrug it
 by a quarter of the upper arm's rise past 50°, and the arm IK solves again from the moved shoulder. Whatever
 a layer hides under another is filled with neighbouring colours and edged in the outline colour, so an uncovered edge
 looks drawn; the neutral pose is unchanged by these fills.

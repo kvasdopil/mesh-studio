@@ -1,5 +1,7 @@
 # 0016. Precomputed reach and lift poses
 
+**Superseded for the arms by [0017](0017-live-arm-ik.md):** arms are solved live now; the leg and weight tables stay.
+
 **Context.** The behaviour ran IK every frame: each touching arm solved its reach several times (the wrist goal follows
 the new elbow, and the driven collarbone needs re-solving), a lifted leg bisected its lift on the full skeleton, and the
 weight shift planted the standing foot by IK. The user asked for the poses inside the reach zones to be calculated

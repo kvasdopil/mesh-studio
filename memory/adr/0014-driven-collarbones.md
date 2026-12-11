@@ -5,7 +5,9 @@ shoulder never lifted and the sleeve cap pivoted in place.
 
 **Decision.** Each arm now hangs from a collarbone (`clavicleL/R`) that turns about the base of the neck. The
 shirt's shoulders blend onto it from the neck out to the sleeve. The rig carries `drivers`: a bone adds a share of
-another bone's angle beyond a start angle. Here each collarbone takes a quarter of its upper arm's rise past 50°.
+another bone's angle beyond a start angle. Here each collarbone takes 0.16 of its upper arm's rise past 50°. (Both collarbones now pivot on the spine at
+(192, 174), so the shoulder line swings about the spine; the share went down from a quarter when the pivots moved
+in from 16 px out, keeping the shoulder's travel.)
 The engine's `own()` applies drivers in the skeleton. The arm IK solves again from the moved shoulder, up to four
 times, until it settles. The joint list names bones by id, so new bones need no position table.
 

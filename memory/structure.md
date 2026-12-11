@@ -11,8 +11,8 @@ bind space.
 **Character.** `src/lib/character/` is this character's behaviour and tuning, UI-free, over the generic engine:
 `behaviour.ts` turns the shown pose into the drawn one (neck carry, following, emotions, hair), `follow.ts` (where she
 looks), `blink.ts` (blinking), `hair.ts` (hair, fringe and bow springs), `emotions.ts` (the emotion library, the nose spot and the blend over a
-pose), `poseTables.ts` (grids of precomputed poses and their interpolation; `yarn poses` writes `public/mesh/poses.json`) and `parts.ts` (twistable parts, hair limits, the start variants). `src/lib/mesh/` is UI-free: `rig.ts` (types and `parseRig`, the one guard for `rig.json`), `engine.ts` (FK,
-skinning, UV rasteriser), `ik.ts` (two-bone IK for hands and feet, drag areas that turn one bone), `twist.ts` (twisting a part about its own axis), `draw.ts` (asset loading and one frame), `mouth.ts` (mouth warp), `speech.ts` (Talk lip
+pose), `poseTables.ts` (grids of precomputed leg poses and their interpolation; `yarn poses` writes `public/mesh/poses.json`) and `parts.ts` (twistable parts, hair limits, the start variants). `src/lib/mesh/` is UI-free: `rig.ts` (types and `parseRig`, the one guard for `rig.json`), `engine.ts` (FK,
+skinning, UV rasteriser), `ik.ts` (two-bone IK for dragging hands and feet, the live touch IK for her arms, drag areas that turn one bone), `twist.ts` (twisting a part about its own axis), `draw.ts` (asset loading and one frame), `mouth.ts` (mouth warp), `speech.ts` (Talk lip
 sync), `clips.ts` (clips, keyframe sampling) and `zip.ts` (adds `session.json` to the archive). Data and textures are in
 `public/mesh/`.
 
