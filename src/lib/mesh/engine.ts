@@ -244,6 +244,26 @@ export const signedArea = ([a, b, c]: Point[]) =>
 type Texture = Pick<ImageData, "data" | "width" | "height">;
 export type Camera = { x: number; y: number; w: number };
 
+/** Each texture's pixels as 32-bit words (little-endian: red in the low byte), made once. */
+const words = new WeakMap<Uint8ClampedArray, Uint32Array>();
+function packed(data: Uint8ClampedArray) {
+  let w = words.get(data);
+  if (!w) {
+    const aligned = data.byteOffset % 4 ? data.slice() : data;
+    w = new Uint32Array(aligned.buffer, aligned.byteOffset, aligned.length >> 2);
+    words.set(data, w);
+  }
+  return w;
+}
+/**
+ * A triangle whose texture lies on screen texel for pixel, unturned and unscaled to within this
+ * much per pixel (small textures map a texel short, a few %), samples its nearest texel, as
+ * sharp and cheap as can be; any other blends the four texels around (bilinear), so a turned
+ * limb's outline doesn't step from pixel to pixel. Arms and hands are always turned: their
+ * textures lie at another angle than the A-pose.
+ */
+const SHARP = 0.05;
+
 // Scan-convert UV triangles into one RGBA buffer. Half-open horizontal spans
 // let neighboring triangles meet exactly without antialiased clipping seams.
 export function raster(
@@ -266,6 +286,9 @@ export function raster(
     const points = meshes[k];
     if (!enabled.has(layer.id) || !tex || !points) continue;
     const src = tex.data;
+    const texels = packed(src);
+    const tw = tex.width;
+    const [lastX, lastY] = [tw - 2, tex.height - 2];
     const mask = apertures[k]?.data;
     const iris = layer.id.startsWith("pupil");
     const eye = layer.id.endsWith("L") ? 1 : 2;
@@ -291,6 +314,13 @@ export function raster(
       const [ax = 0, ay = 0, au = 0, av = 0] = a;
       const [bx = 0, by = 0, bu = 0, bv = 0] = b;
       const [cx = 0, cy = 0, cu = 0, cv = 0] = c;
+      // How the texture changes per screen pixel across and down.
+      const det = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay) || 1;
+      const sharp =
+        Math.abs(((bu - au) * (cy - ay) - (cu - au) * (by - ay)) / det - 1) < SHARP &&
+        Math.abs(((bv - av) * (cy - ay) - (cv - av) * (by - ay)) / det) < SHARP &&
+        Math.abs(((cu - au) * (bx - ax) - (bu - au) * (cx - ax)) / det) < SHARP &&
+        Math.abs(((cv - av) * (bx - ax) - (bv - av) * (cx - ax)) / det - 1) < SHARP;
       for (
         let y = Math.max(0, Math.ceil(ay - 0.5));
         y < Math.min(height, Math.ceil(cy - 0.5));
@@ -320,16 +350,56 @@ export function raster(
         u += (start + 0.5 - x0) * du;
         v += (start + 0.5 - x0) * dv;
         for (let x = start; x < end; x++, u += du, v += dv) {
-          const off = 4 * (Math.round(v) * tex.width + Math.round(u));
+          const off = 4 * (Math.round(v) * tw + Math.round(u));
           const dest = y * width + x;
           if (mask && (mask[off + 3] ?? 0) > 127) stencil[dest] = eye;
           if (iris && stencil[dest] !== eye) continue;
-          const alpha = src[off + 3] ?? 0;
-          if (!alpha) continue;
+          let alpha: number;
+          let r: number;
+          let g: number;
+          let bl: number;
+          if (sharp) {
+            alpha = src[off + 3] ?? 0;
+            if (!alpha) continue;
+            r = src[off] ?? 0;
+            g = src[off + 1] ?? 0;
+            bl = src[off + 2] ?? 0;
+          } else {
+            // Bilinear, weighting each texel's colour by its alpha (no dark fringe off the
+            // transparent texels around an outline).
+            const x0 = Math.min(lastX, Math.max(0, Math.floor(u)));
+            const y0 = Math.min(lastY, Math.max(0, Math.floor(v)));
+            const fx = Math.min(1, Math.max(0, u - x0));
+            const fy = Math.min(1, Math.max(0, v - y0));
+            const k = y0 * tw + x0;
+            const c00 = texels[k] ?? 0;
+            const c10 = texels[k + 1] ?? 0;
+            const c01 = texels[k + tw] ?? 0;
+            const c11 = texels[k + tw + 1] ?? 0;
+            const w00 = (1 - fx) * (1 - fy) * (c00 >>> 24);
+            const w10 = fx * (1 - fy) * (c10 >>> 24);
+            const w01 = (1 - fx) * fy * (c01 >>> 24);
+            const w11 = fx * fy * (c11 >>> 24);
+            alpha = w00 + w10 + w01 + w11;
+            if (alpha < 0.5) continue;
+            r =
+              ((c00 & 255) * w00 + (c10 & 255) * w10 + (c01 & 255) * w01 + (c11 & 255) * w11) /
+              alpha;
+            g =
+              (((c00 >>> 8) & 255) * w00 +
+                ((c10 >>> 8) & 255) * w10 +
+                ((c01 >>> 8) & 255) * w01 +
+                ((c11 >>> 8) & 255) * w11) /
+              alpha;
+            bl =
+              (((c00 >>> 16) & 255) * w00 +
+                ((c10 >>> 16) & 255) * w10 +
+                ((c01 >>> 16) & 255) * w01 +
+                ((c11 >>> 16) & 255) * w11) /
+              alpha;
+            if (alpha > 254.5) alpha = 255;
+          }
           const i = 4 * dest;
-          const r = src[off] ?? 0;
-          const g = src[off + 1] ?? 0;
-          const bl = src[off + 2] ?? 0;
           const under = dst[i + 3] ?? 0;
           if (alpha === 255 || under === 0) {
             dst[i] = r;
