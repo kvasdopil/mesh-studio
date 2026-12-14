@@ -4,11 +4,12 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createBehaviour, type Settings } from "@/lib/character/behaviour.ts";
 import { parsePoses, type PoseTables } from "@/lib/character/poseTables.ts";
 import { cameraOn } from "@/lib/mesh/draw.ts";
+import { publicUrl } from "@/lib/publicUrl.ts";
 import type { MeshPose, Rig } from "@/lib/mesh/rig.ts";
 import { toBind } from "./screen.ts";
 
 /** Her leg poses, solved ahead of time for the rig (`yarn poses`). */
-const POSES_URL = "/mesh/poses.json";
+const POSES_URL = publicUrl("/mesh/poses.json");
 
 /**
  * Runs the character's behaviour (src/lib/character/behaviour.ts) every animation frame: feeds

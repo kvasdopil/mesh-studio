@@ -20,6 +20,15 @@ yarn dev
 Open <http://localhost:3000/>. `yarn build` produces a
 fully static site (every route is prerendered).
 
+## Deploy
+
+Every push to `main` publishes the site to GitHub Pages at <https://kvasdopil.github.io/mesh-studio/>
+(`.github/workflows/pages.yml`). The workflow runs the lint and type checks, then builds a static export under the
+repository's path by setting `PAGES_BASE_PATH` (see `next.config.ts`). Files in `public/` are fetched through
+`publicUrl()` (`src/lib/publicUrl.ts`) so they resolve under that path. To try the export locally:
+`PAGES_BASE_PATH=/mesh-studio yarn build` writes `out/`. Pages must be set to deploy from GitHub Actions in the
+repository settings.
+
 ## First animation
 
 1. In Mesh Studio choose **Talk**, then set **Camera** to **Face**. The gizmo shows the gaze; **Open** shows the mouth.

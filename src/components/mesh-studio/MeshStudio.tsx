@@ -27,14 +27,15 @@ import { reachZones } from "@/lib/character/behaviour.ts";
 import { HEAD_PITCH } from "@/lib/mesh/engine.ts";
 import { exportRig } from "@/lib/mesh/zip.ts";
 import { download } from "@/lib/download.ts";
+import { publicUrl } from "@/lib/publicUrl.ts";
 import { useLimbDrag } from "./limbDrag.ts";
 import { BODY_LIMIT, useSpin } from "./spin.ts";
 import { GazePad } from "./GazePad.tsx";
 import { useBehaviour } from "./useBehaviour.ts";
 import styles from "./mesh-studio.module.css";
 
-const RIG_URL = "/mesh/rig.json";
-const ARCHIVE_URL = "/mesh/character.zip";
+const RIG_URL = publicUrl("/mesh/rig.json");
+const ARCHIVE_URL = publicUrl("/mesh/character.zip");
 const EMPTY: MeshPose = { angles: {}, head: 0, body: 0, skins: {}, controls: {} };
 const SIDES = [
   ["L", "Left"],

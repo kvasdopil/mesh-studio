@@ -14,7 +14,7 @@ looks), `blink.ts` (blinking), `hair.ts` (hair, fringe and bow springs), `emotio
 pose), `poseTables.ts` (grids of precomputed leg poses and their interpolation; `yarn poses` writes `public/mesh/poses.json`) and `parts.ts` (twistable parts, hair limits, the start variants). `src/lib/mesh/` is UI-free: `rig.ts` (types and `parseRig`, the one guard for `rig.json`), `engine.ts` (FK,
 skinning, UV rasteriser), `ik.ts` (two-bone IK for dragging hands and feet, the live touch IK for her arms, drag areas that turn one bone), `twist.ts` (twisting a part about its own axis), `draw.ts` (asset loading and one frame), `mouth.ts` (mouth warp), `speech.ts` (Talk lip
 sync), `clips.ts` (clips, keyframe sampling) and `zip.ts` (adds `session.json` to the archive). Data and textures are in
-`public/mesh/`.
+`public/mesh/`, fetched through `src/lib/publicUrl.ts` (adds the GitHub Pages base path).
 
 **Generator.** `assets/character.png` is its input. `mesh-tools/build.py` cuts the large parts, `details.py` adds limb
 and face variants and writes the ZIP, `hair.py` separates the locks and the bow, `belt.py` cuts the apron's tie ends, `depth.py` gives every vertex and
